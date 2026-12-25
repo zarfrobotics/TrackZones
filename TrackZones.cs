@@ -992,6 +992,7 @@ class App : Form {
     while (page.Controls.Count > 0) page.Controls[0].Dispose();
     status = null; age = 0;
     Make.Text(page, pages[n], 30, Ui.Text, 0, 20, 560, 44);
+        if (n != 5) { Make.Text(page, "TEST UPDATE!!", 40, Ui.Blue, 0, 100, 560, 70); return; }
     if (n == 0) {
       status = Make.Text(page, "", 13, Ui.Dim, 2, 68, 560, 36);
       Row("Trackpad zones", "Turn the Right Ctrl zones on or off", 110); Switch(enabled, v => enabled = v);
