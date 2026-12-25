@@ -46,9 +46,20 @@ jobs:
           name: TrackZones
           path: TrackZones.exe
 
-      - name: Publish release
+            - name: Publish release
         if: ${{ inputs.version != '' }}
         shell: pwsh
         run: |
-          $log = Get-Content CHANGELOG.md -Raw -Encoding UTF8
-          $match = [regex]::Match($log, "(?ms)^## $([regex]::Escape($env:RELEASE))[^\n]*\n(.*?)(?=^##
+          $notes = @()
+          $inside = $false
+          foreach ($line in Get-Content CHANGELOG.md -Encoding UTF8) {
+            if ($line.StartsWith('## ')) {
+              $inside = $line.Substring(3).Trim() -eq $env:RELEASE
+              continue
+            }
+            if ($inside) { $notes += $line }
+          }
+          if (-not ($notes -join '').Trim()) { throw ('Add notes under ## ' + $env:RELEASE + ' in CHANGELOG.md') }
+          Set-Content notes.md $notes -Encoding UTF8
+          gh release create ('v' + $env:RELEASE) TrackZones.exe --title ('TrackZones ' + $env:RELEASE) --notes-file notes.md --target $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit 1 }
