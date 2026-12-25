@@ -632,7 +632,7 @@ class Release {
 
 // Updates come from the newest GitHub Release. Every file attached to it is delivered.
 static class Updater {
-  public const string AppVersion = "1.2.0";
+  public const string AppVersion = "1.0.0";
   static readonly string Data = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
   static readonly string versionFile = Path.Combine(Data, "TrackZones.version"), oldFile = Path.Combine(Data, "TrackZones.old");
   public static bool Ready { get { return !Config.Repo.StartsWith("YOUR-"); } }
