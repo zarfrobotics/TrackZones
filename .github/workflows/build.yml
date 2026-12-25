@@ -1,17 +1,14 @@
 name: Build and release
-
 on:
   push:
     branches: [main]
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release, e.g. 1.0.0 (leave empty to only build)"
+        description: "Version to release, e.g. 1.0.0 (empty = build only)"
         required: false
-
 permissions:
   contents: write
-
 jobs:
   build:
     runs-on: windows-latest
@@ -20,7 +17,6 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-
       - name: Set repository and version
         shell: pwsh
         run: |
@@ -31,22 +27,19 @@ jobs:
             if ($v -match '^\d+\.\d+$') { $v = "$v.0" }
             if ($v -notmatch '^\d+\.\d+\.\d+$') { throw 'Type the version like 1.0.0' }
             "RELEASE=$v" >> $env:GITHUB_ENV
-            $code = $code -replace 'AppVersion = "[^"]*"', "AppVersion = `"$v`""
+            $code = $code -replace 'AppVersion = "[^"]*"', ('AppVersion = "' + $v + '"')
           }
           Set-Content TrackZones.cs $code -Encoding UTF8
-
       - name: Compile
         shell: pwsh
         run: |
           & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /target:winexe /win32icon:icon.ico /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Management.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll TrackZones.cs
           if ($LASTEXITCODE -ne 0) { exit 1 }
-
       - uses: actions/upload-artifact@v4
         with:
           name: TrackZones
           path: TrackZones.exe
-
-            - name: Publish release
+      - name: Publish release
         if: ${{ inputs.version != '' }}
         shell: pwsh
         run: |
