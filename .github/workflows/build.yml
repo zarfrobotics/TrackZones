@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release, e.g. 1.2.0 (leave empty to only build)"
+        description: "Version to release, e.g. 1.0.0 (leave empty to only build)"
         required: false
 
 permissions:
@@ -27,8 +27,11 @@ jobs:
           $code = Get-Content TrackZones.cs -Raw -Encoding UTF8
           $code = $code.Replace('YOUR-GITHUB-NAME/TrackZones', $env:GITHUB_REPOSITORY)
           if ($env:VERSION) {
-            if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Type the version like 1.2.0' }
-            $code = $code -replace 'AppVersion = "[^"]*"', "AppVersion = `"$env:VERSION`""
+            $v = $env:VERSION.Trim().TrimStart('v')
+            if ($v -match '^\d+\.\d+$') { $v = "$v.0" }
+            if ($v -notmatch '^\d+\.\d+\.\d+$') { throw 'Type the version like 1.0.0' }
+            "RELEASE=$v" >> $env:GITHUB_ENV
+            $code = $code -replace 'AppVersion = "[^"]*"', "AppVersion = `"$v`""
           }
           Set-Content TrackZones.cs $code -Encoding UTF8
 
@@ -48,8 +51,4 @@ jobs:
         shell: pwsh
         run: |
           $log = Get-Content CHANGELOG.md -Raw -Encoding UTF8
-          $match = [regex]::Match($log, "(?ms)^## $([regex]::Escape($env:VERSION))[^\n]*\n(.*?)(?=^## |\z)")
-          if (-not $match.Success) { throw "Add a '## $env:VERSION' section to CHANGELOG.md first" }
-          Set-Content notes.md $match.Groups[1].Value.Trim() -Encoding UTF8
-          gh release create "v$env:VERSION" TrackZones.exe --title "TrackZones $env:VERSION" --notes-file notes.md --target $env:GITHUB_SHA
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $match = [regex]::Match($log, "(?ms)^## $([regex]::Escape($env:RELEASE))[^\n]*\n(.*?)(?=^##
